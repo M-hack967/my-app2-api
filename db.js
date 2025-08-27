@@ -1,22 +1,30 @@
-const sql = require("mssql/msnodesqlv8");
+require("dotenv").config();
+const sql = require("mssql");
 
 const config = {
-  server: "LAPTOP-NVDJ8N0K",  // your server name
-  database: "MyAppDB",        // newly created DB
+  user: process.env.DB_USER,
+  password: process.env.DB_PASS,
+  server: process.env.DB_SERVER,
+  database: process.env.DB_NAME,
   options: {
-    trustedConnection: true,
-    trustServerCertificate: true
+    encrypt: false, // set true if using Azure
+    trustServerCertificate: true, // needed for local SQL Server
   },
-  driver: "msnodesqlv8"
 };
+
+let pool;
 
 async function connectDB() {
   try {
-    await sql.connect(config);
-    console.log("✅ Connected to MyAppDB");
+    if (!pool) {
+      pool = await sql.connect(config);
+      console.log(`✅ Connected to ${process.env.DB_NAME}`);
+    }
+    return pool;
   } catch (err) {
     console.error("❌ DB connection failed:", err);
+    throw err;
   }
 }
 
-module.exports = connectDB;
+module.exports = { sql, connectDB };
